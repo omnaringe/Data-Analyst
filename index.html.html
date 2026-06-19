@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataLens — Dataset Analysis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+:root{
+  --bg:#07080e;--bg2:#0c0e18;--bg3:#10131e;
+  --card:#0f1219;--card2:#131720;
+  --border:#1c2030;--b2:#232840;--b3:#2a3050;
+  --ink:#dde3f8;--ink2:#9ba5c8;--ink3:#5c6480;--ink4:#353c58;
+  --a:#6472d8;--a2:#8a96ee;--ag:rgba(100,114,216,.14);--ah:rgba(100,114,216,.24);
+  --teal:#00c9a7;--tealg:rgba(0,201,167,.13);
+  --orange:#ff8f3e;--og:rgba(255,143,62,.13);
+  --red:#f23d5e;--rg:rgba(242,61,94,.13);
+  --purple:#9b5de5;--pg:rgba(155,93,229,.13);
+  --blue:#38bdf8;--blg:rgba(56,189,248,.13);
+  --yellow:#fbbf24;--yg:rgba(251,191,36,.13);
+  --green:#22c55e;--gg:rgba(34,197,94,.13);
+  --mono:'JetBrains Mono',monospace;
+  --sans:'Inter',sans-serif;
+  --r:14px;--r2:10px;--r3:8px;
+  --sh:0 4px 32px rgba(0,0,0,.5);
+  --sh2:0 2px 16px rgba(0,0,0,.35);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.6;font-size:14px;-webkit-font-smoothing:antialiased}
+a{color:var(--a2);text-decoration:none;transition:color .2s}
+a:hover{color:var(--ink)}
+::selection{background:var(--ah);color:var(--ink)}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--b2);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--b3)}
+
+#hdr{position:sticky;top:0;z-index:300;height:54px;background:rgba(7,8,14,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 1.4rem;gap:.8rem}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.05rem;letter-spacing:-.025em;color:var(--ink)}
+.lm{width:26px;height:26px;background:linear-gradient(135deg,var(--a),var(--purple));border-radius:7px;display:grid;place-items:center;flex-shrink:0;box-shadow:0 2px 10px rgba(100,114,216,.4)}
+.lm svg{width:14px;height:14px;color:#fff}
+.logo em{color:var(--a2);font-style:normal}
+.hbadge{font-family:var(--mono);font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;background:var(--ag);color:var(--a2);border:1px solid rgba(100,114,216,.28);padding:3px 8px;border-radius:20px;margin-left:2px}
+#hdrNav{display:none;align-items:center;gap:1px;margin-left:.8rem;overflow-x:auto;scrollbar-width:none}
+#hdrNav::-webkit-scrollbar{display:none}
+.hnp{background:none;border:none;padding:4px 9px;font-size:.72rem;font-weight:500;color:var(--ink3);cursor:pointer;border-radius:6px;font-family:var(--sans);white-space:nowrap;transition:all .18s}
+.hnp:hover{background:var(--bg3);color:var(--ink)}
+.hdr-r{margin-left:auto;display:flex;align-items:center;gap:.5rem}
+#resetBtn{display:none;background:var(--card2);border:1px solid var(--b2);border-radius:var(--r3);padding:5px 11px;font-size:.72rem;font-weight:500;color:var(--ink3);cursor:pointer;font-family:var(--sans);transition:all .2s}
+#resetBtn:hover{border-color:var(--red);color:var(--red)}
+
+#hero{max-width:600px;margin:0 auto;padding:4rem 1.5rem 2.5rem;text-align:center}
+.hero-tag{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--a2);margin-bottom:.9rem;display:flex;align-items:center;justify-content:center;gap:.6rem}
+.hero-tag::before,.hero-tag::after{content:'';width:40px;height:1px;background:var(--b2)}
+#hero h1{font-size:clamp(1.75rem,4vw,2.9rem);font-weight:800;letter-spacing:-.04em;line-height:1.1;margin-bottom:.8rem}
+#hero h1 span{background:linear-gradient(135deg,var(--a2) 0%,var(--purple) 60%,#ec4899 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+#hero p{font-size:.9rem;color:var(--ink3);line-height:1.8;margin-bottom:1.2rem}
+.fpills{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center}
+.fp{font-size:.68rem;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:3px 10px;color:var(--ink3)}
+
+#uploadSec{max-width:560px;margin:1.5rem auto 0;padding:0 1rem}
+.alertbox{display:none;background:var(--rg);border:1px solid rgba(242,61,94,.3);color:#ff90a4;border-radius:var(--r3);padding:.65rem 1rem;font-size:.78rem;margin-bottom:.8rem}
+.alertbox.on{display:block}
+#dz{border:2px dashed var(--b2);border-radius:18px;padding:2.6rem 1.5rem;text-align:center;cursor:pointer;background:var(--card);position:relative;overflow:hidden;transition:border-color .25s,box-shadow .25s}
+#dz::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% -20%,var(--ag) 0%,transparent 65%);opacity:0;transition:opacity .3s;pointer-events:none}
+#dz:hover,#dz.drag{border-color:var(--a);box-shadow:0 0 0 4px var(--ag)}
+#dz:hover::before,#dz.drag::before{opacity:1}
+.dzi{width:48px;height:48px;background:linear-gradient(135deg,var(--a),var(--purple));border-radius:13px;display:grid;place-items:center;margin:0 auto .9rem;box-shadow:0 6px 18px rgba(100,114,216,.38)}
+.dzi svg{width:22px;height:22px;color:#fff}
+.dzt{font-weight:700;font-size:.92rem;margin-bottom:.3rem}
+.dzs{font-size:.77rem;color:var(--ink3);margin-bottom:.9rem}
+.fts{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.ft{font-family:var(--mono);font-size:.58rem;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 6px;color:var(--ink3)}
+#fi{display:none}
+
+#loader{display:none;text-align:center;padding:3rem 2rem}
+#loader.on{display:block}
+.ldisk{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--a2);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto .8rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lstep{font-family:var(--mono);font-size:.68rem;color:var(--ink4);transition:color .3s;margin:2px 0}
+.lstep.act{color:var(--a2)}.lstep.done{color:var(--teal)}
+#loaderMsg{font-size:.76rem;font-family:var(--mono);color:var(--ink3);margin-bottom:.5rem}
+
+#results{display:none;max-width:1280px;margin:0 auto;padding:1rem 1.4rem 5rem}
+#results.on{display:block}
+
+.fbanner{display:flex;align-items:center;gap:.9rem;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:.85rem 1.2rem;margin-bottom:1.6rem;animation:fadeUp .3s ease both}
+.fbi{width:36px;height:36px;background:linear-gradient(135deg,var(--teal),#008f78);border-radius:9px;display:grid;place-items:center;flex-shrink:0}
+.fbi svg{width:17px;height:17px;color:#fff}
+.fbn{font-family:var(--mono);font-size:.8rem;font-weight:600;color:var(--ink)}
+.fbm{font-size:.7rem;color:var(--ink3);margin-top:1px}
+.fba{margin-left:auto;display:flex;gap:.5rem}
+.fbtn{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:5px 11px;font-size:.72rem;cursor:pointer;font-family:var(--sans);transition:all .2s}
+.fbtn.d{color:var(--red);border-color:rgba(242,61,94,.3)}
+.fbtn.d:hover{background:var(--rg);border-color:var(--red)}
+
+.sh{display:flex;align-items:center;gap:.6rem;margin:1.8rem 0 .8rem}
+.sh:first-of-type{margin-top:.4rem}
+.shi{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;flex-shrink:0}
+.shi svg{width:10px;height:10px}
+.sht{font-size:.63rem;font-family:var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--ink3);white-space:nowrap;font-weight:600}
+.shl{flex:1;height:1px;background:var(--border)}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:1.1rem;box-shadow:var(--sh2);animation:fadeUp .4s ease both}
+.cardh{padding:.85rem 1.2rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.65rem;background:var(--card2)}
+.chi{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;flex-shrink:0}
+.chi svg{width:11px;height:11px}
+.cht{font-size:.84rem;font-weight:700;letter-spacing:-.01em}
+.chs{font-size:.68rem;color:var(--ink3);margin-left:auto;font-family:var(--mono)}
+
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.65rem;margin-bottom:1.2rem}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1rem 1.1rem;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;cursor:default}
+.sc:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+.sc::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:14px 14px 0 0}
+.sc-ico{position:absolute;right:.8rem;top:.8rem;font-size:1.2rem;opacity:.09}
+.sc-l{font-size:.67rem;color:var(--ink3);font-weight:500;margin-bottom:.3rem;letter-spacing:.01em}
+.sc-v{font-size:1.55rem;font-weight:800;line-height:1.05;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.sc-s{font-size:.63rem;color:var(--ink4);margin-top:2px}
+
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.65rem;margin-bottom:1.1rem}
+.hcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1rem 1.1rem;animation:fadeUp .35s ease both}
+.hct{font-size:.68rem;font-weight:700;color:var(--ink2);margin-bottom:.75rem;display:flex;align-items:center;gap:.35rem;letter-spacing:.01em}
+.hb{display:flex;align-items:center;gap:.85rem}
+.hring{width:64px;height:64px;flex-shrink:0}
+.hrows{flex:1}
+.hr{display:flex;justify-content:space-between;font-size:.67rem;color:var(--ink3);padding:1.5px 0}
+.hr strong{font-weight:600;color:var(--ink2)}
+
+.ins-wrap{padding:.85rem 1rem;display:flex;flex-direction:column;gap:.5rem}
+.ins{display:flex;gap:.6rem;align-items:flex-start;padding:.62rem .85rem;border-radius:8px;font-size:.77rem;line-height:1.55;border:1px solid}
+.ins b{font-weight:600}
+.ins-err{background:var(--rg);border-color:rgba(242,61,94,.22);color:#ff98ae}
+.ins-warn{background:var(--og);border-color:rgba(255,143,62,.22);color:#ffbc8a}
+.ins-ok{background:var(--gg);border-color:rgba(34,197,94,.22);color:#86efac}
+.ins-info{background:var(--blg);border-color:rgba(56,189,248,.22);color:#93d9f8}
+
+.tscroll{overflow-x:auto;overflow-y:auto}
+.tscroll.mh{max-height:380px}
+table{width:100%;border-collapse:collapse;font-size:.76rem}
+thead th{background:var(--bg3);padding:.55rem .9rem;text-align:left;font-weight:700;font-size:.61rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:2}
+tbody tr{border-bottom:1px solid var(--border);transition:background .12s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--bg3)}
+tbody td{padding:.5rem .9rem;color:var(--ink2);vertical-align:middle}
+.mono{font-family:var(--mono);font-size:.72rem}
+.cname{font-family:var(--mono);font-size:.74rem;font-weight:600;color:var(--ink)}
+.pill{display:inline-flex;align-items:center;font-family:var(--mono);font-size:.59rem;padding:1.5px 6px;border-radius:5px;font-weight:600;border:1px solid;letter-spacing:.02em}
+.pn{background:rgba(0,201,167,.1);color:var(--teal);border-color:rgba(0,201,167,.28)}
+.ps{background:rgba(56,189,248,.1);color:var(--blue);border-color:rgba(56,189,248,.28)}
+.pb{background:rgba(255,143,62,.1);color:var(--orange);border-color:rgba(255,143,62,.28)}
+.pd{background:rgba(155,93,229,.1);color:var(--purple);border-color:rgba(155,93,229,.28)}
+.pu{background:var(--bg3);color:var(--ink3);border-color:var(--border)}
+.nbw{display:flex;align-items:center;gap:5px}
+.nbt{flex:1;height:4px;background:var(--bg3);border-radius:3px;overflow:hidden;min-width:40px}
+.nbf{height:100%;border-radius:3px;background:var(--red);transition:width .6s}
+.nbp{font-family:var(--mono);font-size:.64rem;color:var(--ink3);min-width:30px;text-align:right}
+.dup{font-family:var(--mono);font-size:.67rem;font-weight:700}
+.d0{color:var(--teal)}.dlo{color:var(--orange)}.dhi{color:var(--red)}
+
+.tbar{display:flex;background:var(--bg3);border-bottom:1px solid var(--border);padding:0 .9rem;overflow-x:auto;scrollbar-width:none;gap:2px}
+.tbar::-webkit-scrollbar{display:none}
+.tbtn{background:none;border:none;border-bottom:2px solid transparent;padding:.58rem .8rem;font-size:.72rem;font-weight:500;color:var(--ink3);cursor:pointer;white-space:nowrap;transition:all .18s;margin-bottom:-1px;font-family:var(--sans)}
+.tbtn:hover{color:var(--ink)}
+.tbtn.on{color:var(--a2);border-bottom-color:var(--a2)}
+.tpanel{display:none}.tpanel.on{display:block}
+
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:.9rem;padding:.9rem}
+.cgrid.c2{grid-template-columns:1fr 1fr}
+@media(max-width:760px){.cgrid,.cgrid.c2{grid-template-columns:1fr}}
+.cbox{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:.9rem 1rem}
+.cbox.s2{grid-column:span 2}
+@media(max-width:760px){.cbox.s2{grid-column:span 1}}
+.cbt{font-size:.69rem;font-weight:700;color:var(--ink2);margin-bottom:.65rem;display:flex;align-items:center;gap:.35rem;letter-spacing:.01em}
+.cbt small{font-family:var(--mono);color:var(--ink3);font-size:.6rem;font-weight:400}
+.cw{position:relative}
+.cw canvas{max-height:230px}
+.cw.tall canvas{max-height:320px}
+
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.85rem;padding:.9rem}
+.di .dc{font-family:var(--mono);font-size:.68rem;font-weight:700;color:var(--ink);margin-bottom:.45rem;display:flex;justify-content:space-between;align-items:center}
+.di .dc small{font-size:.58rem;color:var(--ink3);font-weight:400}
+.drow{display:flex;align-items:center;gap:5px;margin-bottom:3px}
+.dlbl{font-size:.63rem;color:var(--ink3);width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+.dbar{flex:1;height:12px;background:var(--bg);border-radius:3px;overflow:hidden}
+.dfill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--a),var(--purple))}
+.dn{font-family:var(--mono);font-size:.6rem;color:var(--ink3);min-width:22px;text-align:right}
+
+.numgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.65rem;padding:.9rem}
+.nc{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:.85rem}
+.ncc{font-family:var(--mono);font-size:.69rem;font-weight:700;color:var(--a2);margin-bottom:.55rem;padding-bottom:.45rem;border-bottom:1px solid var(--border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nr{display:flex;justify-content:space-between;font-size:.68rem;color:var(--ink3);padding:1.5px 0}
+.nr strong{font-family:var(--mono);font-weight:600;color:var(--ink2);font-size:.68rem}
+
+.ctbl-wrap{overflow-x:auto;padding:.9rem}
+.ctbl{border-collapse:collapse;font-family:var(--mono);font-size:.62rem}
+.ctbl th,.ctbl td{padding:5px 7px;border:1px solid var(--border);text-align:center;min-width:56px}
+.ctbl th{background:var(--bg3);color:var(--ink3);font-weight:700}
+
+.sscroll{overflow-x:auto;max-height:340px;overflow-y:auto}
+.nullcell{color:var(--ink4);font-style:italic;font-size:.65rem}
+
+.cfoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.45rem 1.1rem;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:.95rem 1.4rem;margin-top:1.5rem}
+.ci{display:flex;align-items:center;gap:.38rem;font-size:.75rem;color:var(--ink3);transition:color .2s}
+.ci:hover{color:var(--a2)}
+.ci svg{width:13px;height:13px;flex-shrink:0}
+.csep{width:1px;height:14px;background:var(--b2)}
+.cfline{font-family:var(--mono);font-size:.58rem;color:var(--ink4);text-align:center;width:100%;margin-top:.3rem;padding-top:.55rem;border-top:1px solid var(--border)}
+
+.empty{padding:2rem;text-align:center;color:var(--ink3);font-size:.8rem}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div class="logo">
+    <div class="lm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="2.5"/>
+        <path d="M3 9h18M3 15h18M9 3v18"/>
+      </svg>
+    </div>
+    Data<em>Lens</em>
+  </div>
+  <span class="hbadge">EDA Tool</span>
+  <nav id="hdrNav">
+    <button class="hnp" onclick="go('s-overview')">Overview</button>
+    <button class="hnp" onclick="go('s-quality')">Quality</button>
+    <button class="hnp" onclick="go('s-columns')">Columns</button>
+    <button class="hnp" onclick="go('s-charts')">Charts</button>
+    <button class="hnp" onclick="go('s-stats')">Statistics</button>
+    <button class="hnp" onclick="go('s-corr')">Correlation</button>
+    <button class="hnp" onclick="go('s-explorer')">Explorer</button>
+  </nav>
+  <div class="hdr-r">
+    <button id="resetBtn" onclick="resetApp()">↩ New File</button>
+  </div>
+</div>
+
+<section id="hero">
+  <div class="hero-tag">Exploratory Data Analysis</div>
+  <h1>Your dataset,<br><span>fully understood</span></h1>
+  <p>Upload a CSV or Excel file to get an accurate, complete analysis — column profiling, data quality scoring, descriptive statistics, charts, and correlation — instantly in your browser.</p>
+  <div class="fpills">
+    <span class="fp">🔍 Accurate Null &amp; Duplicate Detection</span>
+    <span class="fp">📊 Real Charts</span>
+    <span class="fp">📋 Full Statistics</span>
+    <span class="fp">🧠 Auto Insights</span>
+    <span class="fp">🔒 100% Client-Side</span>
+  </div>
+</section>
+
+<div id="uploadSec">
+  <div class="alertbox" id="alertbox"></div>
+  <div id="dz" onclick="document.getElementById('fi').click()">
+    <div class="dzi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+    </div>
+    <div class="dzt">Drop your dataset here</div>
+    <div class="dzs">or click to browse &nbsp;·&nbsp; CSV, Excel, TSV &nbsp;·&nbsp; up to 50 MB</div>
+    <div class="fts">
+      <span class="ft">.csv</span><span class="ft">.xlsx</span>
+      <span class="ft">.xls</span><span class="ft">.tsv</span>
+    </div>
+  </div>
+  <input type="file" id="fi" accept=".csv,.xlsx,.xls,.tsv">
+</div>
+
+<div id="loader">
+  <div class="ldisk"></div>
+  <div id="loaderMsg">Analysing…</div>
+  <div id="loaderSteps"></div>
+</div>
+
+<div id="results">
+
+  <div class="fbanner">
+    <div class="fbi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+    <div><div class="fbn" id="fbName">—</div><div class="fbm" id="fbMeta">—</div></div>
+    <div class="fba"><button class="fbtn d" onclick="resetApp()">↩ New File</button></div>
+  </div>
+
+  <div class="sh" id="s-overview">
+    <div class="shi" style="background:var(--ag)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--a2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+    <span class="sht">Dataset Overview</span><div class="shl"></div>
+  </div>
+  <div class="sgrid" id="statGrid"></div>
+
+  <div class="sh" id="s-quality">
+    <div class="shi" style="background:var(--tealg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+    <span class="sht">Data Quality Report</span><div class="shl"></div>
+  </div>
+  <div class="hgrid" id="healthGrid"></div>
+
+  <div class="sh">
+    <div class="shi" style="background:var(--yg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--yellow)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+    <span class="sht">Auto Insights</span><div class="shl"></div>
+  </div>
+  <div class="card">
+    <div class="cardh">
+      <div class="chi" style="background:var(--yg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--yellow)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+      <span class="cht">Analyst Recommendations</span>
+      <span class="chs" id="insCount"></span>
+    </div>
+    <div class="ins-wrap" id="insList"></div>
+  </div>
+
+  <div class="sh" id="s-columns">
+    <div class="shi" style="background:var(--tealg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
+    <span class="sht">Column Profiling</span><div class="shl"></div>
+  </div>
+  <div class="card">
+    <div class="cardh">
+      <div class="chi" style="background:var(--tealg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></div>
+      <span class="cht">All Columns</span><span class="chs" id="colCount"></span>
+    </div>
+    <div class="tscroll">
+      <table><thead><tr>
+        <th>#</th><th>Column Name</th><th>Inferred Type</th>
+        <th>Non-Null</th><th>Null Count</th><th>Null %</th>
+        <th>Unique Values</th><th>Repeated Values</th><th>Most Common Value</th>
+      </tr></thead><tbody id="colBody"></tbody></table>
+    </div>
+  </div>
+
+  <div class="sh" id="s-charts">
+    <div class="shi" style="background:var(--pg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="4" height="18" rx="1"/><rect x="10" y="8" width="4" height="13" rx="1"/><rect x="17" y="5" width="4" height="16" rx="1"/></svg></div>
+    <span class="sht">Visualisations</span><div class="shl"></div>
+  </div>
+  <div class="card">
+    <div class="tbar" id="vizTabBar"></div>
+    <div id="vizPanels"></div>
+  </div>
+
+  <div class="sh" id="s-stats">
+    <div class="shi" style="background:var(--og)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+    <span class="sht">Descriptive Statistics</span><div class="shl"></div>
+  </div>
+  <div class="card">
+    <div class="cardh">
+      <div class="chi" style="background:var(--og)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+      <span class="cht">Numeric Column Statistics</span><span class="chs" id="numCount"></span>
+    </div>
+    <div class="numgrid" id="numGrid"></div>
+  </div>
+
+  <div class="sh" id="s-corr">
+    <div class="shi" style="background:var(--pg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/><circle cx="16" cy="16" r="2"/><line x1="8" y1="8" x2="16" y2="16"/><line x1="16" y1="8" x2="8" y2="16"/></svg></div>
+    <span class="sht">Correlation Analysis</span><div class="shl"></div>
+  </div>
+  <div class="card" id="corrCard">
+    <div class="cardh">
+      <div class="chi" style="background:var(--pg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/><circle cx="16" cy="16" r="2"/><line x1="8" y1="8" x2="16" y2="16"/><line x1="16" y1="8" x2="8" y2="16"/></svg></div>
+      <span class="cht">Pearson Correlation Matrix</span><span class="chs" id="corrSub"></span>
+    </div>
+    <div id="corrInner"></div>
+  </div>
+
+  <div class="sh" id="s-explorer">
+    <div class="shi" style="background:var(--blg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+    <span class="sht">Data Explorer</span><div class="shl"></div>
+  </div>
+  <div class="card">
+    <div class="tbar" id="expTabBar"></div>
+    <div id="expPanels"></div>
+  </div>
+
+  <div class="cfoot">
+    <a class="ci" href="mailto:omnaringe01@gmail.com">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>omnaringe01@gmail.com
+    </a>
+    <div class="csep"></div>
+    <a class="ci" href="tel:+919421251412">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.64 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.96a16 16 0 0 0 6.07 6.07l1.06-1.06a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>+91 9421251412
+    </a>
+    <div class="csep"></div>
+    <a class="ci" href="https://www.linkedin.com/in/omnaringe01" target="_blank">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>linkedin.com/in/omnaringe01
+    </a>
+    <div class="cfline">DataLens &nbsp;·&nbsp; Built by Om Satish Naringe &nbsp;·&nbsp; All analysis runs 100% in your browser — your data never leaves your device</div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   GLOBAL STATE
+══════════════════════════════════════════════════════════ */
+const G = { data:[], cols:[], types:{}, stats:{}, ns:{}, ncols:[], scols:[], bcols:[], dcols:[], fn:'' };
+const CI = {};
+const PAL = ['#6472d8','#00c9a7','#ff8f3e','#9b5de5','#38bdf8','#fbbf24','#f23d5e','#22c55e','#ec4899','#06b6d4','#a78bfa','#fb923c'];
+
+Chart.defaults.color = '#5c6480';
+Chart.defaults.borderColor = '#1c2030';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 11;
+
+function go(id){ document.getElementById(id)?.scrollIntoView({behavior:'smooth'}); }
+
+/* ══════════════════════════════════════════════════════════
+   FILE INPUT
+══════════════════════════════════════════════════════════ */
+const dz = document.getElementById('dz');
+dz.addEventListener('dragover', e=>{ e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', ()=> dz.classList.remove('drag'));
+dz.addEventListener('drop', e=>{ e.preventDefault(); dz.classList.remove('drag'); handleFile(e.dataTransfer.files[0]); });
+document.getElementById('fi').addEventListener('change', e=> handleFile(e.target.files[0]));
+
+function alert_(msg){
+  const b = document.getElementById('alertbox');
+  b.textContent = msg; b.classList.add('on');
+  setTimeout(()=> b.classList.remove('on'), 6000);
+}
+
+function handleFile(file){
+  if(!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if(!['csv','xlsx','xls','tsv'].includes(ext)){ alert_('Unsupported format. Please upload a CSV, XLSX, XLS, or TSV file.'); return; }
+  if(file.size > 52428800){ alert_('File exceeds the 50 MB limit.'); return; }
+  G.fn = file.name;
+  startLoader();
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      let rows;
+      if(ext === 'csv' || ext === 'tsv'){
+        rows = parseCSV(e.target.result, ext === 'tsv' ? '\t' : detectSep(e.target.result));
+      } else {
+        const wb = XLSX.read(e.target.result, { type:'binary', cellDates:true });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        rows = XLSX.utils.sheet_to_json(sheet, { defval:null, raw:false, dateNF:'yyyy-mm-dd' });
+      }
+      rows = rows.filter(r => Object.values(r).some(v => v !== null && v !== undefined && String(v).trim() !== ''));
+      if(!rows || rows.length === 0){ alert_('The file appears to be empty or could not be parsed.'); stopLoader(); return; }
+      G.data = rows;
+      G.cols = Object.keys(rows[0]);
+      setTimeout(()=>{ stopLoader(); analyse(rows, G.cols, file); }, 400);
+    } catch(err){ alert_('Could not parse file: ' + err.message); stopLoader(); }
+  };
+  (ext === 'csv' || ext === 'tsv') ? reader.readAsText(file) : reader.readAsBinaryString(file);
+}
+
+function detectSep(text){
+  const line = text.split('\n')[0] || '';
+  const counts = { ',':0, ';':0, '\t':0, '|':0 };
+  for(const c of line) if(counts[c] !== undefined) counts[c]++;
+  return Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0] || ',';
+}
+
+/* Robust RFC4180-ish CSV parser that handles quoted fields with embedded
+   commas / newlines / escaped quotes correctly. */
+function parseCSV(text, sep){
+  text = text.replace(/^\uFEFF/, ''); // strip BOM
+  const rowsRaw = [];
+  let row = [], field = '', inQ = false, i = 0;
+  const n = text.length;
+  while(i < n){
+    const c = text[i];
+    if(inQ){
+      if(c === '"'){
+        if(text[i+1] === '"'){ field += '"'; i += 2; continue; }
+        inQ = false; i++; continue;
+      }
+      field += c; i++; continue;
+    } else {
+      if(c === '"'){ inQ = true; i++; continue; }
+      if(c === sep){ row.push(field); field=''; i++; continue; }
+      if(c === '\r'){ i++; continue; }
+      if(c === '\n'){ row.push(field); rowsRaw.push(row); row=[]; field=''; i++; continue; }
+      field += c; i++; continue;
+    }
+  }
+  if(field.length || row.length){ row.push(field); rowsRaw.push(row); }
+  const filtered = rowsRaw.filter(r => r.some(v => v !== ''));
+  if(filtered.length < 2) return [];
+  const hdrs = filtered[0].map(h => h.trim());
+  return filtered.slice(1).map(vals => {
+    const o = {};
+    hdrs.forEach((h,idx) => {
+      let v = vals[idx];
+      v = (v === undefined) ? null : v.trim();
+      o[h] = isNullToken(v) ? null : v;
+    });
+    return o;
+  });
+}
+
+/* Canonical null check — used EVERYWHERE so counts stay consistent */
+const NULL_TOKENS = new Set(['','null','NULL','Null','na','NA','n/a','N/A','nan','NaN','NAN','#N/A','none','None','NONE','#VALUE!','#REF!','-','--']);
+function isNullToken(v){
+  if(v === null || v === undefined) return true;
+  const s = String(v).trim();
+  return NULL_TOKENS.has(s);
+}
+function isNull(v){ return v === null || v === undefined || isNullToken(v); }
+
+/* ══════════════════════════════════════════════════════════
+   LOADER
+══════════════════════════════════════════════════════════ */
+const STEPS = ['📂 Reading file…','🔍 Detecting column types…','📊 Computing statistics…','📈 Preparing charts…','✅ Done'];
+let stepTimer, stepIdx = 0;
+function startLoader(){
+  stepIdx = 0;
+  document.getElementById('hero').style.display = 'none';
+  document.getElementById('uploadSec').style.display = 'none';
+  document.getElementById('loader').classList.add('on');
+  document.getElementById('loaderSteps').innerHTML = STEPS.map((s,i)=>`<div class="lstep" id="ls${i}">${s}</div>`).join('');
+  document.getElementById('ls0').classList.add('act');
+  stepTimer = setInterval(()=>{
+    document.getElementById('ls'+stepIdx)?.classList.replace('act','done');
+    stepIdx = Math.min(stepIdx+1, STEPS.length-1);
+    document.getElementById('ls'+stepIdx)?.classList.add('act');
+  }, 380);
+}
+function stopLoader(){ clearInterval(stepTimer); document.getElementById('loader').classList.remove('on'); }
+
+function resetApp(){
+  stopLoader();
+  Object.values(CI).forEach(c=>{ try{ c.destroy(); }catch(_){} });
+  Object.keys(CI).forEach(k=> delete CI[k]);
+  Object.assign(G, { data:[], cols:[], types:{}, stats:{}, ns:{}, ncols:[], scols:[], bcols:[], dcols:[], fn:'' });
+  document.getElementById('results').classList.remove('on');
+  document.getElementById('hero').style.display = '';
+  document.getElementById('uploadSec').style.display = '';
+  document.getElementById('fi').value = '';
+  document.getElementById('hdrNav').style.display = 'none';
+  document.getElementById('resetBtn').style.display = 'none';
+}
+
+/* ══════════════════════════════════════════════════════════
+   TYPE DETECTION  (order matters: boolean/date checked before numeric
+   so that e.g. "0001" datetime-like strings aren't misread, and a
+   boolean-only column of 0/1 isn't reported as "numeric" misleadingly
+   when it truly represents a flag — but a real numeric column should
+   still win if values are not exclusively from the boolean set)
+══════════════════════════════════════════════════════════ */
+function detectType(col, data){
+  const vals = data.map(r => r[col]).filter(v => !isNull(v));
+  if(!vals.length) return 'unknown';
+
+  const boolSet = new Set(['true','false','yes','no','y','n']);
+  const distinctLower = new Set(vals.map(v => String(v).trim().toLowerCase()));
+  // pure textual boolean (true/false/yes/no) -> boolean
+  if(distinctLower.size <= 2 && [...distinctLower].every(v => boolSet.has(v))){
+    return 'boolean';
+  }
+
+  const numVals = vals.filter(v => isNumericLike(v));
+  const numRatio = numVals.length / vals.length;
+
+  // numeric-only 0/1 flag with very few uniques -> still treat as numeric
+  // (more useful for stats); only string true/false treated as boolean above.
+
+  if(numRatio >= 0.9){
+    return 'numeric';
+  }
+
+  const dateRe = /^\d{4}-\d{1,2}-\d{1,2}([ T]\d{1,2}:\d{2}(:\d{2})?)?$|^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/;
+  const dateMatches = vals.filter(v => dateRe.test(String(v).trim())).length;
+  if(dateMatches / vals.length >= 0.7) return 'datetime';
+
+  return 'string';
+}
+
+/* Strict numeric check: only accept plain numbers (optionally signed,
+   optional single decimal point). Avoids false positives like phone
+   numbers with dashes or postal codes with letters being treated oddly,
+   while still allowing standard numeric data including negatives. */
+function isNumericLike(v){
+  if(v === null || v === undefined) return false;
+  const s = String(v).trim();
+  if(s === '') return false;
+  return /^-?\d+(\.\d+)?$/.test(s) || /^-?\d{1,3}(,\d{3})*(\.\d+)?$/.test(s);
+}
+function toNumber(v){
+  const s = String(v).trim().replace(/,/g,'');
+  const n = Number(s);
+  return isNaN(n) ? NaN : n;
+}
+
+/* ══════════════════════════════════════════════════════════
+   STATS PER COLUMN
+══════════════════════════════════════════════════════════ */
+function colStats(col, data){
+  const vals = data.map(r => r[col]);
+  const nonNull = vals.filter(v => !isNull(v));
+  const nullCount = vals.length - nonNull.length;
+  const uniqMap = new Map();
+  nonNull.forEach(v => { const k = String(v).trim(); uniqMap.set(k, (uniqMap.get(k)||0)+1); });
+  const unique = uniqMap.size;
+  const repeated = nonNull.length - unique; // values that are repeats of an earlier identical value
+  return {
+    total: vals.length,
+    nonNull: nonNull.length,
+    nullCount,
+    nullPct: vals.length ? (nullCount/vals.length*100) : 0,
+    unique,
+    repeated,
+    freqMap: uniqMap
+  };
+}
+
+function topValue(stats){
+  let best = null, bestN = 0;
+  stats.freqMap.forEach((n,k) => { if(n > bestN){ bestN = n; best = k; } });
+  return best === null ? null : [best, bestN];
+}
+
+function numericStats(col, data){
+  const vals = data.map(r => r[col]).filter(v => !isNull(v) && isNumericLike(v)).map(toNumber).filter(v => !isNaN(v));
+  if(!vals.length) return null;
+  vals.sort((a,b)=>a-b);
+  const n = vals.length;
+  const sum = vals.reduce((a,b)=>a+b, 0);
+  const mean = sum / n;
+  const median = n % 2 === 0 ? (vals[n/2-1] + vals[n/2]) / 2 : vals[(n-1)/2];
+  const variance = n > 1 ? vals.reduce((a,v)=>a+(v-mean)**2, 0) / (n-1) : 0; // sample variance
+  const std = Math.sqrt(variance);
+  const q1 = quantile(vals, 0.25);
+  const q3 = quantile(vals, 0.75);
+  const iqr = q3 - q1;
+  const lowFence = q1 - 1.5*iqr, highFence = q3 + 1.5*iqr;
+  const outliers = vals.filter(v => v < lowFence || v > highFence).length;
+  const skew = std === 0 ? 0 : (vals.reduce((a,v)=>a+((v-mean)/std)**3, 0) / n);
+  const kurt = std === 0 ? 0 : (vals.reduce((a,v)=>a+((v-mean)/std)**4, 0) / n) - 3;
+  return { min:vals[0], max:vals[n-1], mean, median, std, variance, q1, q3, iqr, n, sum, skew, kurt, outliers, vals };
+}
+
+function quantile(sortedVals, q){
+  const pos = (sortedVals.length - 1) * q;
+  const base = Math.floor(pos);
+  const rest = pos - base;
+  if(sortedVals[base+1] !== undefined) return sortedVals[base] + rest*(sortedVals[base+1]-sortedVals[base]);
+  return sortedVals[base];
+}
+
+function valueFreq(col, data, top=10){
+  const map = G.stats[col]?.freqMap;
+  if(!map) return [];
+  return [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0, top);
+}
+
+function pearson(a, b){
+  const n = a.length;
+  if(n < 2) return 0;
+  const ma = a.reduce((s,v)=>s+v,0)/n, mb = b.reduce((s,v)=>s+v,0)/n;
+  const num = a.reduce((s,v,i)=>s+(v-ma)*(b[i]-mb), 0);
+  const dA = Math.sqrt(a.reduce((s,v)=>s+(v-ma)**2,0));
+  const dB = Math.sqrt(b.reduce((s,v)=>s+(v-mb)**2,0));
+  return (dA===0||dB===0) ? 0 : num/(dA*dB);
+}
+
+/* Accurate duplicate ROW detection — uses a stable key built from the
+   actual header order so row order in the object never matters. */
+function countDuplicateRows(data, cols){
+  const seen = new Map();
+  let dupCount = 0;
+  data.forEach(r => {
+    const key = cols.map(c => (r[c] === null || r[c] === undefined) ? '\u0000' : String(r[c])).join('\u0001');
+    const n = seen.get(key) || 0;
+    if(n > 0) dupCount++;
+    seen.set(key, n+1);
+  });
+  return dupCount;
+}
+
+function fmt(n, d=2){
+  if(n === null || n === undefined || isNaN(n)) return '—';
+  const a = Math.abs(n);
+  if(a >= 1e9) return (n/1e9).toFixed(d)+'B';
+  if(a >= 1e6) return (n/1e6).toFixed(d)+'M';
+  if(a >= 1e3) return (n/1e3).toFixed(d)+'K';
+  if(a !== 0 && a < 0.01) return n.toExponential(2);
+  return Number(n).toFixed(d);
+}
+function fmtBytes(b){ if(b<1024) return b+' B'; if(b<1048576) return (b/1024).toFixed(1)+' KB'; return (b/1048576).toFixed(1)+' MB'; }
+
+/* ══════════════════════════════════════════════════════════
+   CHART FACTORY  (kept to a small, reliable set of chart types
+   that always render meaningful results)
+══════════════════════════════════════════════════════════ */
+function mkC(id, cfg){
+  if(CI[id]){ try{ CI[id].destroy(); }catch(_){} }
+  const el = document.getElementById(id);
+  if(!el) return null;
+  CI[id] = new Chart(el, cfg);
+  return CI[id];
+}
+const GR = { x:{ grid:{color:'#1c2030'}, ticks:{font:{size:10}} }, y:{ grid:{color:'#1c2030'}, ticks:{font:{size:10}} } };
+const noLeg = { legend:{display:false} };
+const topLeg = { legend:{ position:'top', labels:{ font:{size:10}, color:'#9ba5c8', boxWidth:10, padding:10 } } };
+
+function barCfg(labels, data, label, colors){
+  const bg = colors || data.map((_,i)=>PAL[i%PAL.length]+'cc');
+  return { type:'bar', data:{ labels, datasets:[{ label, data, backgroundColor:bg, borderColor: Array.isArray(bg)?bg.map(c=>c.replace(/cc$/,'ff')):bg, borderWidth:1, borderRadius:4 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:noLeg, scales:{ x:{...GR.x, ticks:{...GR.x.ticks, maxRotation:40}}, y:GR.y } } };
+}
+function lineCfg(labels, datasets){
+  return { type:'line', data:{ labels, datasets }, options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:topLeg, scales:GR } };
+}
+function areaCfg(labels, data, label, color){
+  return { type:'line', data:{ labels, datasets:[{ label, data, borderColor:color, backgroundColor:color+'22', borderWidth:2, pointRadius:1.5, fill:true, tension:.3, spanGaps:true }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:noLeg, scales:GR } };
+}
+function histCfg(vals, label, color){
+  if(!vals || !vals.length) return null;
+  const mn = Math.min(...vals), mx = Math.max(...vals);
+  const bins = Math.min(20, Math.max(5, Math.ceil(Math.sqrt(vals.length))));
+  const step = (mx-mn)/bins || 1;
+  const bkts = Array.from({length:bins}, (_,i)=>({ l:(mn+i*step).toFixed(2), n:0 }));
+  vals.forEach(v=>{ const idx = Math.min(Math.floor((v-mn)/step), bins-1); bkts[idx].n++; });
+  return { type:'bar', data:{ labels:bkts.map(b=>b.l), datasets:[{ label, data:bkts.map(b=>b.n), backgroundColor:color+'70', borderColor:color, borderWidth:1, borderRadius:2 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:noLeg, scales:{ x:{...GR.x, ticks:{...GR.x.ticks, maxTicksLimit:10}}, y:GR.y } } };
+}
+function scatterCfg(xVals, yVals, xL, yL, color){
+  const pts = xVals.map((x,i)=>({x,y:yVals[i]})).filter(p=>!isNaN(p.x)&&!isNaN(p.y));
+  return { type:'scatter', data:{ datasets:[{ label:`${xL} vs ${yL}`, data:pts, backgroundColor:(color||'#6472d8')+'55', borderColor:color||'#6472d8', pointRadius:3.5, pointHoverRadius:5 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:noLeg,
+      scales:{ x:{...GR.x, title:{display:true,text:xL,color:'#5c6480',font:{size:10}}}, y:{...GR.y, title:{display:true,text:yL,color:'#5c6480',font:{size:10}}} } } };
+}
+function pieCfg(labels, data, type='doughnut'){
+  return { type, data:{ labels, datasets:[{ data, backgroundColor:PAL.slice(0,data.length), borderColor:'#0f1219', borderWidth:2, hoverOffset:5 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'right', labels:{ font:{size:10}, color:'#9ba5c8', boxWidth:10, padding:8 } } } } };
+}
+
+/* ══════════════════════════════════════════════════════════
+   TAB BUILDER
+══════════════════════════════════════════════════════════ */
+function buildTabs(barId, panelId, tabs){
+  const bar = document.getElementById(barId), panels = document.getElementById(panelId);
+  bar.innerHTML = ''; panels.innerHTML = '';
+  tabs.forEach((t,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'tbtn'+(i===0?' on':''); btn.textContent = t.l;
+    btn.onclick = () => {
+      bar.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('on'));
+      panels.querySelectorAll('.tpanel').forEach(p=>p.classList.remove('on'));
+      btn.classList.add('on');
+      const p = document.getElementById('tp_'+t.id);
+      p.classList.add('on');
+      if(!p.dataset.done){ t.render(p); p.dataset.done='1'; }
+    };
+    bar.appendChild(btn);
+    const p = document.createElement('div');
+    p.className = 'tpanel'+(i===0?' on':''); p.id = 'tp_'+t.id;
+    panels.appendChild(p);
+  });
+  const fp = document.getElementById('tp_'+tabs[0].id);
+  tabs[0].render(fp); fp.dataset.done = '1';
+}
+function cbox(cid, title, sub, tall, extra){
+  const div = document.createElement('div');
+  div.className = 'cbox'+(extra?' '+extra:'');
+  div.innerHTML = `<div class="cbt">${title}${sub?`<small>${sub}</small>`:''}</div><div class="cw${tall?' tall':''}"><canvas id="${cid}"></canvas></div>`;
+  return div;
+}
+
+/* ══════════════════════════════════════════════════════════
+   MAIN ANALYSIS PIPELINE
+══════════════════════════════════════════════════════════ */
+function analyse(data, cols, file){
+  cols.forEach(c => {
+    G.types[c] = detectType(c, data);
+    G.stats[c] = colStats(c, data);
+    if(G.types[c] === 'numeric') G.ns[c] = numericStats(c, data);
+  });
+  G.ncols = cols.filter(c => G.types[c] === 'numeric');
+  G.scols = cols.filter(c => G.types[c] === 'string');
+  G.bcols = cols.filter(c => G.types[c] === 'boolean');
+  G.dcols = cols.filter(c => G.types[c] === 'datetime');
+  const nc = G.ncols, sc = G.scols;
+
+  const totalCells = data.length * cols.length;
+  const totalNulls = cols.reduce((s,c) => s + G.stats[c].nullCount, 0);
+  const comp = totalCells === 0 ? 100 : Math.round((1 - totalNulls/totalCells) * 100);
+  const dupRows = countDuplicateRows(data, cols);
+  const dupPct = data.length ? Math.round(dupRows/data.length*100) : 0;
+
+  document.getElementById('results').classList.add('on');
+  document.getElementById('hdrNav').style.display = 'flex';
+  document.getElementById('resetBtn').style.display = '';
+  document.getElementById('fbName').textContent = G.fn;
+  document.getElementById('fbMeta').textContent =
+    `${data.length.toLocaleString()} rows · ${cols.length} columns · ${fmtBytes(file.size)} · ` +
+    `${nc.length} numeric · ${sc.length} text · ${G.bcols.length} boolean · ${G.dcols.length} datetime`;
+
+  /* ── STAT GRID ── */
+  const sdefs = [
+    {l:'Rows',           v:data.length.toLocaleString(), s:'total records',     c:'var(--a)',      e:'🗂️'},
+    {l:'Columns',        v:cols.length,                   s:'total features',    c:'var(--teal)',   e:'📋'},
+    {l:'Numeric Cols',   v:nc.length,                     s:'quantitative',      c:'var(--orange)', e:'🔢'},
+    {l:'Text Cols',      v:sc.length,                     s:'categorical',       c:'var(--purple)', e:'🏷️'},
+    {l:'Duplicate Rows', v:dupRows.toLocaleString(),      s:dupPct+'% of rows',  c:'var(--red)',    e:'♻️'},
+    {l:'Missing Cells',  v:totalNulls.toLocaleString(),   s:(100-comp)+'% null', c:'var(--yellow)', e:'❌'},
+    {l:'Completeness',   v:comp+'%',                      s:'cells filled',      c:'var(--green)',  e:'✅'},
+    {l:'File Size',      v:fmtBytes(file.size),           s:'on disk',           c:'var(--blue)',   e:'💾'},
+  ];
+  document.getElementById('statGrid').innerHTML = sdefs.map((s,i)=>`
+    <div class="sc" style="animation-delay:${i*.04}s">
+      <style>.sc:nth-child(${i+1})::after{background:${s.c}}</style>
+      <div class="sc-ico">${s.e}</div>
+      <div class="sc-l">${s.l}</div>
+      <div class="sc-v" style="color:${s.c}">${s.v}</div>
+      <div class="sc-s">${s.s}</div>
+    </div>`).join('');
+
+  /* ── HEALTH RINGS ── */
+  const R=28, CIRC=2*Math.PI*R;
+  function ring(pct, color, title, rows){
+    const safePct = Math.max(0, Math.min(100, pct));
+    const off = CIRC - (safePct/100)*CIRC;
+    return `<div class="hcard">
+      <div class="hct"><span style="color:${color}">●</span> ${title}</div>
+      <div class="hb">
+        <svg class="hring" viewBox="0 0 76 76">
+          <circle cx="38" cy="38" r="${R}" fill="none" stroke="#1c2030" stroke-width="7"/>
+          <circle cx="38" cy="38" r="${R}" fill="none" stroke="${color}" stroke-width="7"
+            stroke-dasharray="${CIRC.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}"
+            stroke-linecap="round" transform="rotate(-90 38 38)"/>
+          <text x="38" y="43" text-anchor="middle" fill="${color}" font-size="13" font-weight="800" font-family="Inter,sans-serif">${pct}%</text>
+        </svg>
+        <div class="hrows">${rows.map(([l,v])=>`<div class="hr"><span>${l}</span><strong>${v}</strong></div>`).join('')}</div>
+      </div>
+    </div>`;
+  }
+  const hColor = comp>=90?'#00c9a7':comp>=70?'#fbbf24':'#f23d5e';
+  const dScore = Math.max(0, 100 - dupPct*2);
+  const dColor = dScore>=90?'#00c9a7':dScore>=70?'#fbbf24':'#f23d5e';
+  const colsWithNulls = cols.filter(c=>G.stats[c].nullCount>0).length;
+  const worstNull = colsWithNulls ? cols.reduce((a,c)=>G.stats[c].nullCount>G.stats[a].nullCount?c:a, cols[0]) : '—';
+  document.getElementById('healthGrid').innerHTML =
+    ring(comp, hColor, 'Data Completeness', [
+      ['Total cells', totalCells.toLocaleString()],['Null cells', totalNulls.toLocaleString()],
+      ['Cols with nulls', colsWithNulls],['Worst column', worstNull.length>16?worstNull.substring(0,16)+'…':worstNull]]) +
+    ring(dScore, dColor, 'Uniqueness Score', [
+      ['Total rows', data.length.toLocaleString()],['Duplicate rows', dupRows.toLocaleString()],
+      ['Duplicate %', dupPct+'%'],['Unique rows', (data.length-dupRows).toLocaleString()]]) +
+    ring(Math.round(nc.length/cols.length*100)||0, '#6472d8', 'Numeric Coverage', [
+      ['Numeric', nc.length],['Text', sc.length],['Boolean', G.bcols.length],['DateTime', G.dcols.length]]) +
+    ring(Math.min(100, Math.round(data.length/Math.max(1,data.length)*100)), '#9b5de5', 'Sample Size', [
+      ['Rows', data.length.toLocaleString()],['Columns', cols.length],
+      ['Total cells', totalCells.toLocaleString()],['File size', fmtBytes(file.size)]]);
+
+  /* ── INSIGHTS ── */
+  const ins = [];
+  if(dupRows > 0) ins.push({t:'err', i:'♻️', m:`<b>${dupRows.toLocaleString()} duplicate rows</b> found (${dupPct}% of the dataset). Remove them before further analysis.`});
+  if(comp < 70) ins.push({t:'err', i:'❌', m:`Completeness is critically low at <b>${comp}%</b>. Consider dropping high-null columns or imputing values.`});
+  else if(comp < 90) ins.push({t:'warn', i:'⚠️', m:`Completeness is <b>${comp}%</b>. Some columns have missing data — check before modelling.`});
+  else ins.push({t:'ok', i:'✅', m:`Completeness is excellent at <b>${comp}%</b>.`});
+
+  const highNull = cols.filter(c=>G.stats[c].nullPct>40);
+  if(highNull.length) ins.push({t:'err', i:'🔴', m:`Columns with over 40% missing values: <b>${highNull.slice(0,4).join(', ')}${highNull.length>4?'…':''}</b> — consider dropping.`});
+  const modNull = cols.filter(c=>G.stats[c].nullPct>10 && G.stats[c].nullPct<=40);
+  if(modNull.length) ins.push({t:'warn', i:'🟡', m:`${modNull.length} column(s) with 10–40% missing values: <b>${modNull.slice(0,3).join(', ')}${modNull.length>3?'…':''}</b>.`});
+
+  if(nc.length > 1){
+    const pairs = [];
+    for(let i=0;i<nc.length;i++) for(let j=i+1;j<nc.length;j++){
+      const s1 = G.ns[nc[i]], s2 = G.ns[nc[j]];
+      if(!s1 || !s2) continue;
+      const a = data.map(r=>r[nc[i]]).filter(v=>!isNull(v)&&isNumericLike(v)).map(toNumber);
+      const b = data.map(r=>r[nc[j]]).filter(v=>!isNull(v)&&isNumericLike(v)).map(toNumber);
+      const len = Math.min(a.length, b.length);
+      if(len >= 3){ const rv = Math.abs(pearson(a.slice(0,len), b.slice(0,len))); if(rv>0.85) pairs.push(`<b>${nc[i]}</b> &amp; <b>${nc[j]}</b> (r=${rv.toFixed(2)})`); }
+    }
+    if(pairs.length) ins.push({t:'info', i:'🔗', m:`Strong correlation (r&gt;0.85) found between: ${pairs.slice(0,3).join(', ')}.`});
+  }
+
+  const constCols = cols.filter(c=>G.stats[c].unique===1 && G.stats[c].nonNull>0);
+  if(constCols.length) ins.push({t:'err', i:'⚡', m:`These columns have only one unique value: <b>${constCols.join(', ')}</b> — they carry no information and can be dropped.`});
+
+  const highCard = sc.filter(c=>data.length>20 && G.stats[c].unique/Math.max(1,G.stats[c].nonNull) > 0.95);
+  if(highCard.length) ins.push({t:'info', i:'🆔', m:`These columns look like identifiers (almost all values unique): <b>${highCard.join(', ')}</b>.`});
+
+  nc.forEach(c => {
+    const s = G.ns[c]; if(!s) return;
+    if(Math.abs(s.skew) > 1.5) ins.push({t:'info', i:'📐', m:`<b>${c}</b> is strongly ${s.skew>0?'right':'left'}-skewed (skewness = ${s.skew.toFixed(2)}).`});
+    if(s.outliers > 0) ins.push({t:'warn', i:'📍', m:`<b>${c}</b> has <b>${s.outliers}</b> potential outlier(s), detected using the IQR rule.`});
+  });
+
+  if(data.length < 50) ins.push({t:'warn', i:'📊', m:`Very small dataset (${data.length} rows). Be cautious drawing statistical conclusions.`});
+  if(!ins.some(x=>x.t==='err'||x.t==='warn')) ins.push({t:'ok', i:'🎉', m:'No major quality issues detected — this dataset looks ready for analysis.'});
+
+  document.getElementById('insCount').textContent = ins.length + ' finding' + (ins.length!==1?'s':'');
+  document.getElementById('insList').innerHTML = ins.map(x =>
+    `<div class="ins ins-${x.t}"><span style="font-size:.85rem;flex-shrink:0;margin-top:1px">${x.i}</span><span>${x.m}</span></div>`).join('');
+
+  /* ── COLUMN TABLE ── */
+  document.getElementById('colCount').textContent = cols.length + ' columns';
+  document.getElementById('colBody').innerHTML = cols.map((c, idx) => {
+    const s = G.stats[c], t = G.types[c];
+    const tMap = { numeric:'pn', string:'ps', boolean:'pb', datetime:'pd', unknown:'pu' };
+    const tLabel = { numeric:'Number', string:'Text', boolean:'Boolean', datetime:'DateTime', unknown:'Unknown' };
+    const dCls = s.repeated===0 ? 'd0' : (s.repeated < data.length*0.05 ? 'dlo' : 'dhi');
+    const tv = topValue(s);
+    const tvStr = tv ? `${String(tv[0]).substring(0,22)} (${tv[1]}×)` : '—';
+    return `<tr>
+      <td class="mono" style="color:var(--ink4)">${idx+1}</td>
+      <td><span class="cname">${c}</span></td>
+      <td><span class="pill ${tMap[t]||'pu'}">${tLabel[t]||'Unknown'}</span></td>
+      <td class="mono">${s.nonNull.toLocaleString()}</td>
+      <td class="mono">${s.nullCount.toLocaleString()}</td>
+      <td><div class="nbw"><div class="nbt"><div class="nbf" style="width:${Math.min(s.nullPct,100).toFixed(1)}%"></div></div><span class="nbp">${s.nullPct.toFixed(1)}%</span></div></td>
+      <td class="mono">${s.unique.toLocaleString()}</td>
+      <td><span class="dup ${dCls}">${s.repeated.toLocaleString()}</span></td>
+      <td style="font-size:.68rem;color:var(--ink3);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${tvStr}">${tvStr}</td>
+    </tr>`;
+  }).join('');
+
+  /* ── CHARTS ── */
+  buildTabs('vizTabBar','vizPanels',[
+    { id:'nullviz',  l:'Missing Data', render: p => renderNull(p, data, cols) },
+    { id:'typeviz',  l:'Column Types', render: p => renderTypes(p, cols, nc, sc) },
+    { id:'histviz',  l:'Distributions (Histograms)', render: p => renderHist(p, nc) },
+    { id:'lineviz',  l:'Line Chart (Row Order)', render: p => renderLine(p, data, nc) },
+    { id:'areaviz',  l:'Area Chart', render: p => renderArea(p, data, nc) },
+    { id:'scatviz',  l:'Scatter Plot', render: p => renderScatter(p, data, nc) },
+    { id:'catviz',   l:'Top Categories', render: p => renderCatBars(p, sc) },
+    { id:'pieviz',   l:'Pie / Donut', render: p => renderPie(p, cols) },
+  ]);
+
+  /* ── NUMERIC STATS ── */
+  document.getElementById('numCount').textContent = nc.length + ' numeric columns';
+  document.getElementById('numGrid').innerHTML = !nc.length ? '<div class="empty">No numeric columns were detected in this dataset.</div>' :
+    nc.map(c => {
+      const s = G.ns[c]; if(!s) return '';
+      const cv = (s.mean !== 0 && !isNaN(s.mean)) ? Math.abs(s.std/s.mean*100) : 0;
+      return `<div class="nc">
+        <div class="ncc" title="${c}">${c}</div>
+        <div class="nr"><span>Count</span><strong>${s.n.toLocaleString()}</strong></div>
+        <div class="nr"><span>Sum</span><strong>${fmt(s.sum)}</strong></div>
+        <div class="nr"><span>Min</span><strong>${fmt(s.min)}</strong></div>
+        <div class="nr"><span>Max</span><strong>${fmt(s.max)}</strong></div>
+        <div class="nr"><span>Mean</span><strong>${fmt(s.mean)}</strong></div>
+        <div class="nr"><span>Median</span><strong>${fmt(s.median)}</strong></div>
+        <div class="nr"><span>Std Dev</span><strong>${fmt(s.std)}</strong></div>
+        <div class="nr"><span>Variance</span><strong>${fmt(s.variance)}</strong></div>
+        <div class="nr"><span>CV %</span><strong>${fmt(cv,1)}%</strong></div>
+        <div class="nr"><span>Q1</span><strong>${fmt(s.q1)}</strong></div>
+        <div class="nr"><span>Q3</span><strong>${fmt(s.q3)}</strong></div>
+        <div class="nr"><span>IQR</span><strong>${fmt(s.iqr)}</strong></div>
+        <div class="nr"><span>Skewness</span><strong>${fmt(s.skew,3)}</strong></div>
+        <div class="nr"><span>Outliers</span><strong>${s.outliers}</strong></div>
+      </div>`;
+    }).join('');
+
+  /* ── CORRELATION ── */
+  buildCorr(data, nc);
+
+  /* ── EXPLORER ── */
+  buildTabs('expTabBar','expPanels',[
+    { id:'dist', l:'Value Distribution', render: p => renderDist(p, data, cols) },
+    { id:'head', l:'First 10 Rows', render: p => renderTable(p, data.slice(0,10), cols) },
+    { id:'tail', l:'Last 10 Rows', render: p => renderTable(p, data.slice(-10), cols) },
+    { id:'nullrows', l:'Rows with Missing Values', render: p => renderTable(p, data.filter(r=>cols.some(c=>isNull(r[c]))).slice(0,25), cols) },
+  ]);
+
+  setTimeout(()=> window.scrollTo({top:0, behavior:'smooth'}), 60);
+}
+
+/* ══════════════════════════════════════════════════════════
+   CHART RENDERERS
+══════════════════════════════════════════════════════════ */
+function renderNull(p, data, cols){
+  const nullCols = cols.filter(c=>G.stats[c].nullCount>0).sort((a,b)=>G.stats[b].nullPct-G.stats[a].nullPct);
+  if(!nullCols.length){ p.innerHTML = '<div class="empty">🎉 No missing values found — this dataset is 100% complete.</div>'; return; }
+  const total = data.length*cols.length, totalN = cols.reduce((s,c)=>s+G.stats[c].nullCount,0);
+  const g = document.createElement('div'); g.className = 'cgrid c2';
+  g.appendChild(cbox('cn1', 'Missing Values by Column', '% of rows null, sorted', true, 's2'));
+  g.appendChild(cbox('cn2', 'Total Cells: Complete vs Missing', '', ''));
+  p.appendChild(g);
+  setTimeout(()=>{
+    const colors = nullCols.map(c=>{ const v=G.stats[c].nullPct; return v>50?'#f23d5ebb':v>25?'#ff8f3ebb':v>10?'#fbbf24bb':'#22c55ebb'; });
+    mkC('cn1', barCfg(nullCols.map(c=>c.length>18?c.substring(0,18)+'…':c), nullCols.map(c=>+G.stats[c].nullPct.toFixed(1)), 'Null %', colors));
+    mkC('cn2', pieCfg(['Complete cells','Missing cells'], [total-totalN, totalN]));
+  }, 30);
+}
+
+function renderTypes(p, cols, nc, sc){
+  const cnt = { Numeric:nc.length, Text:sc.length, Boolean:G.bcols.length, DateTime:G.dcols.length };
+  const active = Object.entries(cnt).filter(([,v])=>v>0);
+  if(!active.length){ p.innerHTML = '<div class="empty">No columns detected.</div>'; return; }
+  const g = document.createElement('div'); g.className = 'cgrid c2';
+  g.appendChild(cbox('dt1', 'Column Type Breakdown', '', ''));
+  g.appendChild(cbox('dt2', 'Columns per Type', '', ''));
+  p.appendChild(g);
+  setTimeout(()=>{
+    mkC('dt1', pieCfg(active.map(([k])=>k), active.map(([,v])=>v)));
+    mkC('dt2', barCfg(active.map(([k])=>k), active.map(([,v])=>v), 'Columns'));
+  }, 30);
+}
+
+function renderHist(p, nc){
+  if(!nc.length){ p.innerHTML = '<div class="empty">No numeric columns available for histograms.</div>'; return; }
+  const sel = nc.slice(0, 8);
+  const g = document.createElement('div'); g.className = 'cgrid';
+  sel.forEach((c,i)=> g.appendChild(cbox('hs'+i, 'Distribution: '+c, '', ''))); p.appendChild(g);
+  setTimeout(()=> sel.forEach((c,i)=>{ const s=G.ns[c]; if(s && s.vals.length) mkC('hs'+i, histCfg(s.vals, c, PAL[i%PAL.length])); }), 30);
+}
+
+function renderLine(p, data, nc){
+  if(!nc.length){ p.innerHTML = '<div class="empty">No numeric columns available for line charts.</div>'; return; }
+  const N = Math.min(150, data.length);
+  const labels = Array.from({length:N}, (_,i)=>(i+1).toString());
+  const sel = nc.slice(0, 5);
+  const g = document.createElement('div'); g.className = 'cgrid c2';
+  g.appendChild(cbox('ml1', 'Numeric Columns by Row Order', `first ${N} rows · use this only if row order is meaningful`, true, 's2'));
+  p.appendChild(g);
+  setTimeout(()=>{
+    const ds = sel.map((c,i) => ({
+      label: c,
+      data: data.slice(0,N).map(r => { const v = r[c]; return (!isNull(v) && isNumericLike(v)) ? toNumber(v) : null; }),
+      borderColor: PAL[i], backgroundColor: PAL[i]+'15', borderWidth: 2, pointRadius: 1.5, fill:false, tension:.3, spanGaps:true
+    }));
+    mkC('ml1', lineCfg(labels, ds));
+  }, 30);
+}
+
+function renderArea(p, data, nc){
+  if(!nc.length){ p.innerHTML = '<div class="empty">No numeric columns available for area charts.</div>'; return; }
+  const N = Math.min(150, data.length);
+  const labels = Array.from({length:N}, (_,i)=>(i+1).toString());
+  const sel = nc.slice(0, 6);
+  const g = document.createElement('div'); g.className = 'cgrid';
+  sel.forEach((c,i)=> g.appendChild(cbox('ar'+i, 'Area: '+c, `first ${N} rows`, ''))); p.appendChild(g);
+  setTimeout(()=> sel.forEach((c,i)=>{
+    const vals = data.slice(0,N).map(r => { const v = r[c]; return (!isNull(v) && isNumericLike(v)) ? toNumber(v) : null; });
+    mkC('ar'+i, areaCfg(labels, vals, c, PAL[i]));
+  }), 30);
+}
+
+function renderScatter(p, data, nc){
+  if(nc.length < 2){ p.innerHTML = '<div class="empty">Need at least 2 numeric columns for a scatter plot.</div>'; return; }
+  const pairs = [];
+  for(let i=0;i<Math.min(nc.length,5);i++) for(let j=i+1;j<Math.min(nc.length,5);j++) pairs.push([nc[i],nc[j]]);
+  const g = document.createElement('div'); g.className = 'cgrid';
+  pairs.slice(0,6).forEach((pr,i)=> g.appendChild(cbox('sc'+i, pr[0]+' vs '+pr[1], '', ''))); p.appendChild(g);
+  setTimeout(()=> pairs.slice(0,6).forEach(([a,b],i)=>{
+    const xv = data.map(r => { const v=r[a]; return (!isNull(v)&&isNumericLike(v)) ? toNumber(v) : NaN; });
+    const yv = data.map(r => { const v=r[b]; return (!isNull(v)&&isNumericLike(v)) ? toNumber(v) : NaN; });
+    mkC('sc'+i, scatterCfg(xv, yv, a, b, PAL[i]));
+  }), 30);
+}
+
+function renderCatBars(p, sc){
+  if(!sc.length){ p.innerHTML = '<div class="empty">No categorical (text) columns found.</div>'; return; }
+  const sel = sc.slice(0, 8);
+  const g = document.createElement('div'); g.className = 'cgrid';
+  sel.forEach((c,i)=> g.appendChild(cbox('cb'+i, 'Top values: '+c, '', ''))); p.appendChild(g);
+  setTimeout(()=> sel.forEach((c,i)=>{
+    const fr = valueFreq(c, null, 10);
+    if(!fr.length) return;
+    mkC('cb'+i, barCfg(fr.map(([v])=>v.length>16?v.substring(0,16)+'…':v), fr.map(([,n])=>n), 'Count', PAL[i%PAL.length]+'cc'));
+  }), 30);
+}
+
+function renderPie(p, cols){
+  const good = cols.filter(c => G.stats[c].unique>=2 && G.stats[c].unique<=12).slice(0, 6);
+  if(!good.length){ p.innerHTML = '<div class="empty">No columns with 2–12 unique values found — pie charts work best for low-cardinality categories.</div>'; return; }
+  const g = document.createElement('div'); g.className = 'cgrid';
+  good.forEach((c,i)=> g.appendChild(cbox('pi'+i, 'Distribution: '+c, '', ''))); p.appendChild(g);
+  setTimeout(()=> good.forEach((c,i)=>{
+    const fr = valueFreq(c, null, 10);
+    if(!fr.length) return;
+    mkC('pi'+i, pieCfg(fr.map(([v])=>v.length>16?v.substring(0,16)+'…':v), fr.map(([,n])=>n), i%2===0?'doughnut':'pie'));
+  }), 30);
+}
+
+/* ══════════════════════════════════════════════════════════
+   CORRELATION
+══════════════════════════════════════════════════════════ */
+function buildCorr(data, nc){
+  if(nc.length < 2){ document.getElementById('corrInner').innerHTML = '<div class="empty">Need at least 2 numeric columns to compute correlations.</div>'; document.getElementById('corrSub').textContent=''; return; }
+  document.getElementById('corrSub').textContent = `${nc.length}×${nc.length} matrix`;
+
+  // build aligned numeric arrays once (rows where BOTH columns have valid numbers, computed pairwise)
+  const colArrays = {};
+  nc.forEach(c => { colArrays[c] = data.map(r => { const v=r[c]; return (!isNull(v)&&isNumericLike(v)) ? toNumber(v) : NaN; }); });
+
+  const mat = nc.map(r => nc.map(c => {
+    const a = [], b = [];
+    for(let i=0;i<data.length;i++){
+      const av = colArrays[r][i], bv = colArrays[c][i];
+      if(!isNaN(av) && !isNaN(bv)){ a.push(av); b.push(bv); }
+    }
+    return a.length >= 2 ? +pearson(a,b).toFixed(3) : (r===c?1:0);
+  }));
+
+  const inner = document.getElementById('corrInner');
+  inner.innerHTML = `<div class="tbar" id="ctbar"></div><div id="ctpanels"></div>`;
+  buildTabs('ctbar','ctpanels',[
+    { id:'chmap', l:'Heatmap', render: p => renderCorrHeatmap(p, nc, mat) },
+    { id:'cttable', l:'Table', render: p => renderCorrTable(p, nc, mat) },
+    { id:'ctpairs', l:'Top Pairs', render: p => renderCorrPairs(p, nc, mat) },
+  ]);
+}
+
+function renderCorrHeatmap(p, nc, mat){
+  const h = Math.max(260, nc.length*44);
+  p.innerHTML = `<div style="padding:.9rem"><div class="cw" style="height:${h}px"><canvas id="cmap"></canvas></div></div>
+    <div style="display:flex;align-items:center;gap:.5rem;padding:.2rem .9rem .9rem;font-size:.66rem;color:var(--ink3)">
+      <div style="width:90px;height:6px;background:linear-gradient(90deg,#f23d5e,#1c2030,#6472d8);border-radius:3px"></div>
+      <span>-1.0</span><span style="margin-left:auto">+1.0</span>
+    </div>`;
+  const pts=[], colors=[];
+  nc.forEach((_,ri)=>nc.forEach((_,ci)=>{ const v=mat[ri][ci]; pts.push({x:ci,y:ri,v}); const a=Math.abs(v); colors.push(v>=0?`rgba(100,114,216,${0.08+a*.82})`:`rgba(242,61,94,${0.08+a*.82})`); }));
+  const sz = Math.max(7, Math.min(24, 180/nc.length));
+  setTimeout(()=> mkC('cmap', {
+    type:'scatter',
+    data:{ datasets:[{ data:pts, backgroundColor:colors, pointStyle:'rect', pointRadius:sz, borderWidth:0 }] },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:ctx=>{ const d=ctx.raw; return `${nc[d.y].substring(0,14)} × ${nc[d.x].substring(0,14)}: ${d.v}`; } } } },
+      scales:{ x:{min:-.5,max:nc.length-.5, ticks:{ callback:v=>nc[v]?nc[v].substring(0,9):'', font:{size:9} }, grid:{color:'#1c2030'} },
+                y:{min:-.5,max:nc.length-.5, ticks:{ callback:v=>nc[v]?nc[v].substring(0,9):'', font:{size:9} }, grid:{color:'#1c2030'} } } }
+  }), 30);
+}
+
+function renderCorrTable(p, nc, mat){
+  p.innerHTML = `<div class="ctbl-wrap"><table class="ctbl"><thead><tr><th></th>${nc.map(c=>`<th title="${c}">${c.substring(0,9)}</th>`).join('')}</tr></thead><tbody>
+    ${nc.map((r,ri)=>`<tr><th title="${r}">${r.substring(0,9)}</th>${nc.map((c,ci)=>{
+      const v=mat[ri][ci]; const a=Math.abs(v);
+      const bg = ri===ci ? '#1c2030' : (v>0?`rgba(100,114,216,${.07+a*.62})`:`rgba(242,61,94,${.07+a*.62})`);
+      const cl = ri===ci ? 'var(--a2)' : (a>.7?(v>0?'#9aabf8':'#ff98ae'):'var(--ink2)');
+      return `<td style="background:${bg};color:${cl};font-weight:${a>.7?700:400}">${v.toFixed(2)}</td>`;
+    }).join('')}</tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function renderCorrPairs(p, nc, mat){
+  const pairs = [];
+  nc.forEach((r,ri)=>nc.forEach((c,ci)=>{ if(ci>ri) pairs.push({ r, c, v:mat[ri][ci] }); }));
+  pairs.sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
+  const strl = a => a>=.9?'Very Strong':a>=.7?'Strong':a>=.5?'Moderate':a>=.3?'Weak':'Negligible';
+  const strc = a => a>=.7?'var(--teal)':a>=.4?'var(--orange)':'var(--ink3)';
+  p.innerHTML = `<div style="padding:.9rem"><table><thead><tr><th>#</th><th>Column A</th><th>Column B</th><th>Pearson r</th><th>Strength</th><th>Direction</th></tr></thead><tbody>
+    ${pairs.slice(0,30).map((pr,i)=>{
+      const a = Math.abs(pr.v); const dir = pr.v>.05?'↑ Positive':pr.v<-.05?'↓ Negative':'⟷ Neutral';
+      return `<tr><td class="mono" style="color:var(--ink4)">${i+1}</td><td class="mono" style="color:var(--ink)">${pr.r}</td><td class="mono" style="color:var(--ink)">${pr.c}</td>
+        <td class="mono" style="color:${a>=.7?'var(--a2)':'var(--ink2)'};font-weight:${a>=.7?700:400}">${pr.v.toFixed(3)}</td>
+        <td style="color:${strc(a)};font-size:.7rem;font-weight:700">${strl(a)}</td>
+        <td style="font-size:.7rem;color:${pr.v>.05?'var(--teal)':pr.v<-.05?'var(--red)':'var(--ink3)'}">${dir}</td></tr>`;
+    }).join('')}
+  </tbody></table></div>`;
+}
+
+/* ══════════════════════════════════════════════════════════
+   EXPLORER
+══════════════════════════════════════════════════════════ */
+function renderDist(p, data, cols){
+  const g = document.createElement('div'); g.className = 'dgrid';
+  cols.forEach(c => {
+    const fr = valueFreq(c, null, 8); if(!fr.length) return;
+    const mx = fr[0][1], s = G.stats[c];
+    const d = document.createElement('div'); d.className = 'di';
+    d.innerHTML = `<div class="dc">${c}<small>${s.unique} unique · ${s.nonNull} filled</small></div>` +
+      fr.map(([v,n]) => `<div class="drow"><span class="dlbl" title="${v}">${v}</span><div class="dbar"><div class="dfill" style="width:${(n/mx*100).toFixed(1)}%"></div></div><span class="dn">${n}</span></div>`).join('');
+    g.appendChild(d);
+  });
+  p.appendChild(g);
+}
+
+function renderTable(p, rows, cols){
+  if(!rows.length){ p.innerHTML = '<div class="empty">No rows to display.</div>'; return; }
+  const w = document.createElement('div'); w.className = 'sscroll';
+  const t = document.createElement('table');
+  t.innerHTML = `<thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>{
+    const v = r[c];
+    return isNull(v) ? `<td><span class="nullcell">null</span></td>` : `<td>${String(v).substring(0,50)}</td>`;
+  }).join('')}</tr>`).join('')}</tbody>`;
+  w.appendChild(t); p.appendChild(w);
+}
+</script>
+</body>
+</html>
